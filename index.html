@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<!-- couple-app v168 · 2026-11-18 · 설정에 실행 중 버전 표시 추가 -->
+<!-- couple-app v169 · 2026-11-30 · 첫 로딩 최적화(초기 읽기 축소 + SDK 후단 로딩) -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -10,10 +10,8 @@
 <title>pink combat · 커플 앱</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{
   --pri:#f2c9cf; --pri-d:#e0b4bd; --pri-s:#262329;
@@ -935,6 +933,9 @@ button{white-space:nowrap!important}
 </div>
 <div id="toast"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* ═══════════════════════════ 유틸 ═══════════════════════════ */
 const $=id=>document.getElementById(id);
@@ -1102,7 +1103,7 @@ async function joinByCode(){
 }
 
 /* ═══════════════════════════ 앱 진입 ═══════════════════════════ */
-let watchersOn=false,chatLimit=60,chatHasMore=false,chatUnsub=null,photoLimit=60,photoHasMore=false,photoUnsub=null,_subChat=null,_subPhotos=null;
+let watchersOn=false,chatLimit=30,chatHasMore=false,chatUnsub=null,photoLimit=24,photoHasMore=false,photoUnsub=null,_subChat=null,_subPhotos=null;
 let subsOn=false;
 function enterApp(coupleId){
   if($('view-app')&&$('view-app').classList.contains('on'))return; // 이미 앱 안이면 재진입 금지(탭 보존)
@@ -2216,11 +2217,11 @@ function jumpToMsg(id){
   if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('chat-flash');void el.offsetWidth;el.classList.add('chat-flash');}
 }
 function chatLoadOlder(){
-  chatLimit+=60;
+  chatLimit+=30;
   toast('이전 대화를 불러오는 중…');
   if(coupleDoc)_subChat(coupleDoc.id);
 }
-function photoLoadOlder(){photoLimit+=60;if(coupleDoc&&_subPhotos)_subPhotos(coupleDoc.id);}
+function photoLoadOlder(){photoLimit+=24;if(coupleDoc&&_subPhotos)_subPhotos(coupleDoc.id);}
 async function delMsg(id){
   const m=chats.find(x=>x.id===id);if(!m)return;
   if(m.uid!==me.uid){toast('내 메시지만 삭제할 수 있어요');return;}
