@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<!-- couple-app v173 · 2026-12-10 · 날짜 가운데 정렬 복귀 -->
+<!-- couple-app v174 · 2026-12-10 · 미사용 변수 정리 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1987,7 +1987,7 @@ function renderCal(){
   for(let d=1;d<=dim;d++){
     const ds=calY+'-'+pad(calM+1)+'-'+pad(d);
     const cls='cel'+(ds===today?' today':'')+(ds===selDate?' sel':'');
-    const hasEv=(evByDay[ds]||[]).length>0, hasRec=(recByDay[ds]||[]).length>0;
+    const hasRec=(recByDay[ds]||[]).length>0;
     const hasAnn=(annByDay[ds]||[]).length>0;
     let cls2=cls+(hasRec?' recday':'')+((new Date(calY,calM,d).getDay()===0||HOLIDAYS[ds])?' red':'');
     let inner='<div class="d-head"><span class="n-date">'+d+'</span></div>';
