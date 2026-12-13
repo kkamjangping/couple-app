@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<!-- couple-app v174 · 2026-12-10 · 미사용 변수 정리 -->
+<!-- couple-app v175 · 2026-12-14 · 기록 지연 로딩 + 완료한 데이트 접기 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1104,7 +1104,7 @@ async function joinByCode(){
 
 /* ═══════════════════════════ 앱 진입 ═══════════════════════════ */
 let watchersOn=false,chatLimit=30,chatHasMore=false,chatUnsub=null,photoLimit=24,photoHasMore=false,photoUnsub=null,_subChat=null,_subPhotos=null;
-let subsOn=false;
+let subsOn=false,boot={feedSubbed:false};
 function enterApp(coupleId){
   if($('view-app')&&$('view-app').classList.contains('on'))return; // 이미 앱 안이면 재진입 금지(탭 보존)
   subsOn=false;
@@ -1151,8 +1151,10 @@ function enterApp(coupleId){
     if($('pane-game')&&$('pane-game').classList.contains('on'))renderGameTab();
     if(!watchersOn){watchersOn=true;watchMe();watchPartner();}
   }));
-  const recs=db.collection('couples').doc(coupleId).collection('records').orderBy('ts','desc').limit(50);
-  unsubs.push(recs.onSnapshot(s=>{renderFeed(s.docs.map(d=>({id:d.id,...d.data()})));updateStorage();updateBadges();},e=>console.error(e)));
+  window._ensureFeed=function(){if(boot.feedSubbed||!coupleDoc)return;boot.feedSubbed=true;
+    const recs=db.collection('couples').doc(coupleId).collection('records').orderBy('ts','desc').limit(50);
+    unsubs.push(recs.onSnapshot(s=>{renderFeed(s.docs.map(d=>({id:d.id,...d.data()})));updateStorage();updateBadges();},e=>console.error(e)));
+  };
   const evs=db.collection('couples').doc(coupleId).collection('events');
   unsubs.push(evs.onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));renderCal();renderDay();updateBadges();},e=>console.error(e)));
   const ids=db.collection('couples').doc(coupleId).collection('ideas');
@@ -1360,6 +1362,7 @@ function goTab(t){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   window.scrollTo(0,0);
   if(t==='photo'&&window._ensurePhotos)window._ensurePhotos();
+  if(t==='home'&&window._ensureFeed)window._ensureFeed();
   if(t==='cal'){renderCal();renderDay();}
   if(t==='set'){updateStorage();}
   if(t==='idea'){renderIdeas();}
@@ -2249,7 +2252,7 @@ function renderIdeas(){
   box.innerHTML=prog
     +(total===0?'<p class="tiny" style="margin:4px 0 8px">아직 아이디어가 없어요. 아래에서 추가해보세요 💡</p>':'')
     +(open.length?'<div class="isec">💖 하고 싶은 데이트 · '+open.length+'개</div>'+open.map(row).join(''):'')
-    +(done.length?'<div class="isec">🤍 완료한 데이트 · '+done.length+'개</div>'+done.map(row).join(''):'');
+    +(done.length?'<button class="imore" style="margin:2px auto 6px;display:block" onclick="toggleDoneList()">🤍 완료한 데이트 · '+done.length+'개 보기</button><div id="done-list" style="display:none">'+done.map(row).join('')+'</div>':'');
   box.querySelectorAll('.idea').forEach(card=>{
     const s=card.querySelector('.imemo');if(!s||s.classList.contains('exp'))return;
     const t=card.querySelector('.imemo-tx');if(!t)return;
@@ -2268,6 +2271,13 @@ async function addIdea(){
     });
     $('idea-title').value='';$('idea-memo').value='';toast('아이디어를 추가했어요 💡');
   }catch(e){toast('추가 실패: '+(e.code||''));}
+}
+function toggleDoneList(){
+  const d=document.getElementById('done-list');if(!d)return;
+  const on=d.style.display==='none';
+  d.style.display=on?'':'none';
+  const b=d.previousElementSibling;
+  if(b)b.textContent=b.textContent.replace(on?'보기':'접기',on?'접기':'보기');
 }
 function toggleMemo(id){
   const card=$('idea-'+id);if(!card)return;
